@@ -14,6 +14,11 @@ if len(SECRET_KEY) < 50 or len(LINKAGE_KEY) < 43 or SECRET_KEY == LINKAGE_KEY:
 
 DEBUG = False
 ALLOWED_HOSTS = os.environ.get("AEGIS_HOSTS", "localhost,127.0.0.1").split(",")
+CSRF_TRUSTED_ORIGINS = [
+    f"https://{h.strip().lstrip('.')}"
+    for h in ALLOWED_HOSTS
+    if h.strip() and h.strip() not in ("localhost", "127.0.0.1")
+] if not LOCAL else []
 ROOT_URLCONF = "aegis.urls"
 STATIC_URL = "/static/"
 WSGI_APPLICATION = "aegis.wsgi.application"
