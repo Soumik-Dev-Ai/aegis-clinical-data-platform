@@ -6,6 +6,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 LOCAL = os.environ.get("AEGIS_LOCAL") == "1"
+SIMPLE_AUTH = os.environ.get("AEGIS_SIMPLE_AUTH") == "1"
 SECRET_KEY = os.environ.get("AEGIS_SECRET_KEY", "")
 LINKAGE_KEY = os.environ.get("AEGIS_LINKAGE_KEY", "")
 if len(SECRET_KEY) < 50 or len(LINKAGE_KEY) < 43 or SECRET_KEY == LINKAGE_KEY:
@@ -69,7 +70,7 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 32
 
 EMAIL_BACKEND = (
     "django.core.mail.backends.console.EmailBackend"
-    if (LOCAL or not os.environ.get("AEGIS_SMTP_HOST"))
+    if (LOCAL or SIMPLE_AUTH or not os.environ.get("AEGIS_SMTP_HOST"))
     else "django.core.mail.backends.smtp.EmailBackend"
 )
 EMAIL_HOST = os.environ.get("AEGIS_SMTP_HOST", "")

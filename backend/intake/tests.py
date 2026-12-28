@@ -562,18 +562,20 @@ class SummaryChatAndRoleTests(TestCase):
         sess["mfa_at"] = time.time()
         sess.save()
 
-        r_sum = self.client.get(f"/api/v1/workspaces/{ws.pk}/runs/{imp.pk}/summary?language=Spanish")
-        self.assertEqual(r_sum.status_code, 200)
-        self.assertTrue(r_sum.json()["verified"])
-        self.assertIn("50", r_sum.json()["summary"])
+        with patch("aegis.ai_summary._configured_slots", return_value=[]):
+            r_sum = self.client.get(f"/api/v1/workspaces/{ws.pk}/runs/{imp.pk}/summary?language=Spanish")
+            self.assertEqual(r_sum.status_code, 200)
+            self.assertTrue(r_sum.json()["verified"])
+            self.assertIn("50", r_sum.json()["summary"])
 
-        r_chat = self.client.post(
-            f"/api/v1/workspaces/{ws.pk}/chat",
-            data=json.dumps({"message": "Why were records rejected or censored?", "language": "English"}),
-            content_type="application/json",
-        )
-        self.assertEqual(r_chat.status_code, 200)
-        self.assertIn("50", r_chat.json()["answer"])
+            r_chat = self.client.post(
+                f"/api/v1/workspaces/{ws.pk}/chat",
+                data=json.dumps({"message": "Why were records rejected or censored?", "language": "English"}),
+                content_type="application/json",
+            )
+            self.assertEqual(r_chat.status_code, 200)
+            self.assertTrue(r_chat.json()["verified"])
+            self.assertIn("50", r_chat.json()["answer"])
 
         r_role = self.client.post(
             f"/api/v1/workspaces/{ws.pk}/members/{m_mem.pk}/role",
@@ -589,3 +591,26 @@ class SummaryChatAndRoleTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(r_last.status_code, 409)
+
+    def test_simple_password_signup_and_login_without_smtp(self):
+        with self.settings(SIMPLE_AUTH=True):
+            email = "simple@test.local"
+            pw = "Simple-Passphrase-2026!"
+            r_up = self.client.post(
+                "/api/v1/auth/signup",
+                data=json.dumps({"name": "Simple User", "email": email, "password": pw}),
+                content_type="application/json",
+            )
+            self.assertEqual(r_up.status_code, 201)
+            self.assertEqual(r_up.json()["status"], "signed_in")
+            self.assertEqual(len(mail.outbox), 0)
+            self.assertEqual(self.client.get("/api/v1/workspaces").status_code, 200)
+            self.client.post("/api/v1/auth/logout", data="{}", content_type="application/json")
+            r_in = self.client.post(
+                "/api/v1/auth/login",
+                data=json.dumps({"email": email, "password": pw}),
+                content_type="application/json",
+            )
+            self.assertEqual(r_in.status_code, 200)
+            self.assertFalse(r_in.json()["mfa_required"])
+            self.assertEqual(self.client.get("/api/v1/workspaces").status_code, 200)

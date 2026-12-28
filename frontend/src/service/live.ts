@@ -220,9 +220,13 @@ export function createLiveAdapter(baseUrl: string, fetcher: typeof fetch = (...a
         throw e;
       }
     },
-    signup: ({email,name})=>command("/auth/signup",{email,name}),
+    async signup({email,name,password}){
+      const res=await json<any>("/auth/signup",{method:"POST",body:{email,name,password}});
+      return {signedIn:res?.status==="signed_in"};
+    },
     async login(input) {
-      await command("/auth/login",input);
+      const res=await json<any>("/auth/login",{method:"POST",body:input});
+      if (res?.mfa_required===false) return {status:"signed_in"};
       const user=await sign();
       if (!user) throw new ApiError(401);
       let secret:string|undefined;

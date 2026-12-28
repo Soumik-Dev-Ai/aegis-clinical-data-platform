@@ -146,6 +146,34 @@ def signup(request):
     email = email_value(data)
     limit("signup-address", remote(request), maximum=20)
     limit("signup-email", email, maximum=3)
+    if "password" in data and data.get("password"):
+        password = data.get("password")
+        if not isinstance(password, str) or not 12 <= len(password) <= 128:
+            raise APIError(422, "invalid_password")
+        name = required_text(data, "name", 100) if data.get("name") else ""
+        try:
+            with transaction.atomic():
+                user = User(username=email, email=email, first_name=name)
+                password_validation.validate_password(password, user)
+                user.set_password(password)
+                user.save(force_insert=True)
+                workspace = Workspace.objects.create(name="Personal workspace", personal=True)
+                membership = Membership.objects.create(workspace=workspace, user=user, role=Membership.OWNER)
+                ResearchGrant.objects.create(
+                    workspace=workspace, membership=membership, user=user,
+                    can_quality=True, can_research=True, can_export=True, granted_by=user,
+                )
+        except ValidationError as exc:
+            raise APIError(422, "invalid_password") from exc
+        except IntegrityError as exc:
+            if User.objects.filter(username=email).exists():
+                raise APIError(409, "account_exists") from exc
+            raise
+        request.session.flush()
+        login(request, user)
+        request.session["mfa_user"] = user.pk
+        request.session["mfa_at"] = time.time()
+        return JsonResponse({"status": "signed_in"}, status=201)
     if not User.objects.filter(username=email).exists():
         token = signing.dumps({"email": email, "name": required_text(data, "name", 100) if "name" in data else ""}, salt=SIGNUP_SALT)
         send_mail("Verify your Aegis email", f"Use this verification code within one hour:\n\n{token}",
@@ -201,6 +229,10 @@ def sign_in(request):
         raise APIError(401, "invalid_credentials")
     request.session.flush()
     login(request, user)
+    if getattr(settings, "SIMPLE_AUTH", False) and not Factor.objects.filter(user=user, active=True).exists():
+        request.session["mfa_user"] = user.pk
+        request.session["mfa_at"] = time.time()
+        return JsonResponse({"status": "authenticated", "mfa_required": False})
     return JsonResponse({"status": "authenticated", "mfa_required": True})
 
 

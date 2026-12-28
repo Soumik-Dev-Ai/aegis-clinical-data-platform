@@ -136,22 +136,26 @@ export function Login() {
 }
 
 export function Signup() {
-  const { api } = useSession();
+  const { api, refresh } = useSession();
   const { navigate } = useRouter();
   const { query } = useReturn();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const { errors, busy, submit } = useSubmit();
   return (
-    <Frame title={<>Create your <em>account</em></>} intro="You will verify your address before signing in.">
+    <Frame title={<>Create your <em>account</em></>} intro="Create an account with your email and password.">
       <form className="stack" noValidate onSubmit={submit(
         () => {
           const found: Record<string, string> = {};
           if (!form.name.trim()) found.name = "Enter your name.";
           if (!validEmail(form.email)) found.email = "Enter a valid email address.";
-
+          if (form.password.length < 12) found.password = "Use at least 12 characters.";
           return found;
         },
-        async () => { await api.signup(form); navigate(`/verify${query}`); },
+        async () => {
+          const out = await api.signup(form);
+          if (out?.signedIn) { await refresh(); navigate("/home"); }
+          else navigate(`/verify${query}`);
+        },
         "The account could not be created with these details.",
       )}>
         <ErrorSummary errors={errors} />
@@ -160,6 +164,9 @@ export function Signup() {
         </Field>
         <Field id="email" label="Email" error={errors.email}>
           {(p) => <input {...p} className="input" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}
+        </Field>
+        <Field id="signup-password" label="Password" hint="At least 12 characters." error={errors.password}>
+          {(p) => <input {...p} className="input" type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />}
         </Field>
 
         <button className="btn btn-primary" disabled={busy}>Sign up</button>

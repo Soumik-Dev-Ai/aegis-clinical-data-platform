@@ -359,7 +359,7 @@ export interface Ticket {
 export interface ServiceAdapter {
   /** Resolves null when there is no authenticated session. */
   getSession(signal?: AbortSignal): Promise<Session | null>;
-  signup(input: { name: string; email: string; password: string }): Promise<void>;
+  signup(input: { name: string; email: string; password: string }): Promise<{ signedIn?: boolean } | void>;
   login(input: { email: string; password: string }): Promise<LoginOutcome>;
   verifyMfa(input: { challengeId: string; code: string }): Promise<void|string[]>;
   resetPassword?(input:{email:string;token:string;password:string}):Promise<void>;

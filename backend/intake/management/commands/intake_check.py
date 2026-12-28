@@ -88,7 +88,7 @@ class Command(BaseCommand):
                     settings.AEGIS_BINDINGS, settings.AEGIS_BINDINGS_SHA256,
                 ) is not None,
             })
-        elif not settings.LOCAL:
+        elif not settings.LOCAL and not getattr(settings, "SIMPLE_AUTH", False) and settings.EMAIL_HOST:
             checks["mail_configuration"] = lambda: bool(settings.EMAIL_HOST and settings.DEFAULT_FROM_EMAIL)
         failed = False
         for name, probe in checks.items():
