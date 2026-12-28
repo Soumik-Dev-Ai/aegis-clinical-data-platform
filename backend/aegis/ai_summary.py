@@ -182,8 +182,23 @@ def _score_model(model_id: str) -> tuple[int, float, str]:
     if any(t in low for t in ("instruct", "-it", "chat", "mini", "flash", "instant", "fast")):
         tier = 0
     m = _PARAM_RE.search(low)
-    size_b = float(m.group(1)) if m else 100.0
-    return (tier, size_b, low)
+    size_b = float(m.group(1)) if m else 24.0
+    # Prefer balanced 12B-35B general models before tiny <=8B or huge 100B+ models.
+    return (tier, abs(size_b - 20.0), low)
+
+
+def _looks_corrupt(text: str, language: str = "auto") -> bool:
+    """Reject repetitive token loops, raw prompt leakage, or wrong-script replies."""
+    low = text.lower()
+    if any(marker in low for marker in ("privacy_policy", "verified aggregate json", "matched_cohort", "quality_runs")):
+        return True
+    chunks = [text[i:i + 18] for i in range(0, max(0, len(text) - 18), 9)]
+    for ch in chunks:
+        if len(ch.strip()) >= 12 and text.count(ch) >= 3:
+            return True
+    if language.strip().lower() in ("hindi", "hi") and re.search(r"[\u0600-\u06FF]{4,}", text):
+        return True
+    return False
 
 
 def _discover_models(slot: dict, fetch, timeout: int) -> list[str]:
@@ -211,7 +226,7 @@ def _discover_models(slot: dict, fetch, timeout: int) -> list[str]:
                 if m and _score_model(m)[0] < 99 and (now - _FAILED_MODELS.get((slot["url"], m), 0.0)) > 120
             ]
             candidates.sort(key=_score_model)
-            models = candidates[:5]
+            models = candidates[:3]
             if models:
                 _MODEL_CACHE[cache_key] = (now, models)
         except (error.URLError, TimeoutError, ValueError, KeyError, TypeError, OSError):
@@ -234,7 +249,7 @@ def _call_provider(slot: dict, model: str, messages: list[dict], fetch, timeout:
         headers = {"Authorization": f"Bearer {slot['key']}", "Content-Type": "application/json", "User-Agent": "Aegis/1.0"}
         endpoint = f"{slot['url']}/chat/completions"
     req = request.Request(endpoint, data=payload, method="POST", headers=headers)
-    with fetch(req, timeout=min(timeout, 6)) as resp:
+    with fetch(req, timeout=min(timeout, 4)) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     if slot["kind"] == "anthropic":
         blocks = data.get("content") or []
@@ -252,6 +267,7 @@ def _verified_ai_rewrite(
     user_prompt: str,
     allowed_nums: set[str],
     fallback_text: str,
+    language: str = "auto",
     timeout: int = 15,
     opener=None,
 ) -> dict:
@@ -265,8 +281,8 @@ def _verified_ai_rewrite(
             messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]
             try:
                 text = _call_provider(slot, model, messages, fetch, timeout)
-                if not text or len(text) > 1500:
-                    raise ValueError("invalid_length")
+                if not text or len(text) > 1500 or _looks_corrupt(text, language):
+                    raise ValueError("invalid_output")
                 bad = sorted(set(_NUM_RE.findall(text)) - allowed_nums)
                 if bad:
                     messages.append({"role": "assistant", "content": text})
@@ -278,8 +294,8 @@ def _verified_ai_rewrite(
                         ),
                     })
                     text = _call_provider(slot, model, messages, fetch, timeout)
-                    if not text or len(text) > 1500:
-                        raise ValueError("invalid_length")
+                    if not text or len(text) > 1500 or _looks_corrupt(text, language):
+                        raise ValueError("invalid_output")
                     if not (set(_NUM_RE.findall(text)) <= allowed_nums):
                         raise ValueError("ungrounded_number")
                 _PREFERRED_MODEL[(slot["url"], sha256(slot["key"].encode()).hexdigest()[:12])] = model
@@ -316,6 +332,7 @@ def summarize_quality(
         user_prompt=prompt,
         allowed_nums=allowed,
         fallback_text=fallback,
+        language=lang,
         timeout=timeout,
         opener=opener,
     )
@@ -408,6 +425,7 @@ def answer_workspace_question(
         user_prompt=prompt,
         allowed_nums=allowed,
         fallback_text=fallback,
+        language=lang,
         timeout=timeout,
         opener=opener,
     )

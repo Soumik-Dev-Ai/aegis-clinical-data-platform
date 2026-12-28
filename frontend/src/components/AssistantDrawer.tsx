@@ -110,6 +110,12 @@ export function AssistantDrawer() {
                   </div>
                 ))
               )}
+              {busy && (
+                <div className="chat-msg chat-assistant" role="status" aria-label="Generating verified answer">
+                  <p className="small muted" style={{ marginBottom: ".4rem" }}>Checking aggregate counts…</p>
+                  <div className="indeterminate" style={{ width: "10rem" }} aria-hidden="true"><span /></div>
+                </div>
+              )}
               <div ref={endRef} />
             </div>
             <form className="row" style={{ borderTop: "1px solid var(--rule)", paddingTop: ".75rem", flexWrap: "nowrap" }} onSubmit={submit}>
