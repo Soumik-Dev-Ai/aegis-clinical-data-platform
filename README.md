@@ -17,7 +17,7 @@ Copy the secret-free template [`.env.example`](.env.example) to `.env` for local
 .venv\Scripts\python.exe run_demo.py --data-dir "clinical data" --shift-dates --explain
 ```
 
-See [SUBMISSION.md](SUBMISSION.md) for the one-page design summary, normalization counts, verification results, and candid AI log.
+See [SUBMISSION.md](SUBMISSION.md) for the one-page design summary and [PROPOSAL.md](PROPOSAL.md) for the full project proposal, tech stack rationale, innovations, and future roadmap.
 
 ### Feature & Required API Key Matrix
 
