@@ -1,0 +1,92 @@
+// Only launched by the isolated Django browser test.
+import { chromium } from "playwright";
+import { join } from "node:path";
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import {preview} from "vite";
+const { TEST_URL:target, TEST_FOLDER:dir, TEST_EMAIL:email, TEST_PASSWORD:password }=process.env;
+assert.match(target,/^http:\/\/127\.0\.0\.1:\d+$/);
+const server=await preview({configFile:"vite.split.config.ts",preview:{port:0,proxy:{"/api":{target}}}});
+const base="http://127.0.0.1:"+server.httpServer.address().port;
+const browser=await chromium.launch({channel:process.env.AEGIS_BROWSER_CHANNEL || "msedge",headless:true});
+const page=await browser.newPage({reducedMotion:"reduce"});
+page.setDefaultTimeout(11000);
+const failures=[];
+page.on("pageerror",e=>failures.push(e.name));
+page.on("response",r=>{if(r.status()>=400)console.log("HTTP",r.status(),new URL(r.url()).pathname.replace(/[a-f0-9-]{32,}/g,"{id}"));});
+const go=path=>page.goto(base+path);
+const button=name=>page.getByRole("button",{name,exact:true}).last();
+try {
+  const readCode=async name=>{
+    for(let i=0;i<100;i++){
+      try{return await readFile(join(dir,name),"utf8");}catch{await page.waitForTimeout(100);}
+    }
+    throw Error("Missing test challenge");
+  };
+  await go("/signup");
+  await page.locator("#name").fill("Browser tester");
+  await page.locator("#email").fill(email);
+  await button("Sign up").click();
+  await page.locator("#code").fill(await readCode("email-code"));
+  await page.locator("#password").fill(password);
+  await button("Verify").click();
+  await page.getByText("Continue to log in").click();
+  await page.locator("#email").fill(email);
+  await page.locator("#password").fill(password);
+  await page.locator("form button.btn-primary").click();
+  await page.locator("#code").fill(await readCode("factor-code"));
+  await button("Verify and continue").click();
+  await button("Continue to workspace").click();
+  await page.waitForURL(url=>url.pathname!=="/login");
+  console.log("MFA passed");
+  await go("/datasets/import");
+  await page.locator("#import-name").fill("Browser study");
+  await page.locator("#import-purpose").fill("Integration test");
+  await page.locator("#import-profile").selectOption("coherent_csv");
+  await page.locator("input[type=file]").first().setInputFiles(["patients","conditions","medications","observations"].map(n=>join(dir,n+".csv")));
+  await page.locator("#import-declaration").check();
+  await button("Start import").click();
+  await page.getByText("Transfer complete",{exact:true}).waitFor();
+  await page.getByText("Follow inspection").click();
+  await page.getByText("candidate",{exact:true}).first().waitFor();
+  await page.getByText("View quality").click();
+  await page.getByText("Source ordinals reconciled by the intake worker.").waitFor();
+  console.log("Real transfer and quality passed with test inspection");
+  await go("/datasets");
+  await page.getByRole("link",{name:"Browser study"}).click();
+  await Promise.all([page.waitForResponse(r=>r.url().endsWith("/publish") && r.status()===202),button("Request publication").click()]);
+  await page.getByText("· Active",{exact:false}).first().waitFor();
+  await go("/research");
+  await page.locator("#q-dataset").click();
+  await page.getByRole("option",{name:/Browser study/}).click();
+  await page.locator("#q-snapshot").selectOption({index:1});
+  await page.locator("#q-medication").fill("metf");
+  await page.getByRole("option",{name:/Metformin/i}).first().click();
+  await button("Use question template").click();
+  await page.locator("#q-name").fill("Browser revision");
+  await button("Save revision").click();
+  await page.getByText(/Saved as revision/).waitFor();
+  await Promise.all([page.waitForResponse(r=>r.url().endsWith("/execute")&&r.status()===202),button("Run query").click()]);
+  assert.equal((await page.getByTestId("count").textContent()).trim(),"15");
+  const downloadPromise=page.waitForEvent("download");
+  await button("Export result").click();
+  const data=await readFile(await (await downloadPromise).path(),"utf8");
+  assert.match(data,/distinct_patients,15/);
+  assert.doesNotMatch(data,/P01/);
+  await page.locator("#q-threshold").fill("99");
+  assert.equal(await button("Export result").isDisabled(),true);
+  await button("Run query").click();
+  await page.getByText("Result withheld",{exact:true}).waitFor();
+  assert.equal(await page.getByTestId("count").count(),0);
+  await go("/reports");
+  await page.getByRole("link",{name:/Cohort report/}).first().click();
+  await page.getByText("Distinct patients").first().waitFor();
+  await go("/runs");
+  await page.getByRole("cell",{name:"Browser study",exact:true}).first().waitFor();
+  assert.equal(await page.getByRole("cell",{name:"Browser study",exact:true}).count(),3);
+  assert.deepEqual(failures,[]);
+  console.log("Publication, revision, approved result, CSV, stale edit, suppression and history passed");
+} catch(e) {
+  console.error("Stopped on",new URL(page.url()).pathname,await page.locator("h1,h2,[role=alert]").allTextContents(),failures);
+  throw e;
+} finally {await browser.close();await server.close();}

@@ -1,0 +1,7 @@
+FROM clamav/clamav-debian:1.5_base@sha256:393e35d9bfa0bad89732073c2cff6d9ea73a31bb80d85207672b26fbf29c02de
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY aegis/__init__.py aegis/contracts.py aegis/archive.py aegis/csv_profile.py aegis/inspection.py aegis/inspect_task.py /app/aegis/
+ENV PYTHONDONTWRITEBYTECODE=1 TZ=UTC LC_ALL=C
+USER 65532:65532
+ENTRYPOINT ["python3", "-m", "aegis.inspect_task"]

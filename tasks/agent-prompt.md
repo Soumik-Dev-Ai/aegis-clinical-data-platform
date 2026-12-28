@@ -1,0 +1,26 @@
+# Continue Aegis after a context reset
+
+Copy this section through the end of the current instructions with the checkout. The task owner determines whether the session is documentation-only or authorizes implementation. If documentation-only, stop before runtime work. Write in English. Work only inside the selected Aegis project. Preserve uncommitted work, private state, original synthetic files and the established frontend design. Do not start from a ZIP.
+
+## First actions and stopping rules
+
+1. Read [live checkpoint](todo.md), latest [journal](journal.md) record and [five-part roadmap](../doc/21-roadmap.md). The first unchecked part whose predecessor has a signed record is active. If a prior pass is invalidated, resume there first. Never infer progress from a file existing, a past agent's message or the historical module checkmarks.
+2. Read [D01–D15](../doc/decisions/014-clinical-questions.md), [clinical contract](../doc/30-clinical-questions.md), the matching [work order](plan.md), [tests](acceptance.md) and linked baseline requirements. Compare only relevant checkout paths and versions with the journal. If the working tree differs, record the difference and rerun the smallest affected check before relying on past evidence. Preserve every uncommitted change. No secrets, patient data, source hashes or local private paths in portable evidence.
+3. Once authorized, claim one open work item in the checkpoint. Establish a disposable isolated environment from the backend and frontend guides. Begin with the recorded next action. Use the owner-selected unmodified clinical data folder only through the protected pipeline. For edge cases use ephemeral authorized derivatives. Never edit originals, bypass inspection, import real records, hardcode examples, activate draft terminology or ship credentials or datasets.
+4. Reproduce the defect or document the requirement, implement a small reversible change, run its specified test, regressions and measurements, then record observed results, decision rationale, risks and rollback before moving on. Use the [journal format](journal.md) even when failing or interrupted. Link a build or scoped revision manifest, update the owning chapters and evidence rows, then update the checkpoint last. The old six-stage instructions are archived.
+5. Stop at any failed or blocked gate. Only independent tasks in that part may continue. Close Priority 0 inside Part 3 before Priority 1. Do not start Advanced before accepted Core or implement Future. New deployments, paid resources and sending data or messages externally require their own authorization. Where live tests are unavailable, record the dependency and exact untested scope.
+6. Before returning or losing context, save the precise next action, outstanding test IDs, first unresolved failure, working-tree state, services to resume or clean up, last evidence ID and any missing approval. Deliver a short walkthrough after each part. Distinguish local qualification, hosted tests, submission and production deployment.
+
+## Technical context
+
+The supplied system uses Django, Python, PostgreSQL with separate application and worker roles, private SQLite artifacts, a leased database job queue, Docker-based ClamAV inspection and a split React/TypeScript/Vite build. The ordinary browser workflow is connected. The main live browser test uses a scanner test double. Existing local successes are useful baselines. Recheck the actual checkout because other agents may have changed it.
+
+Trace the routes in backend/aegis/urls.py. Identity and permissions live in backend/intake/accounts.py and access.py. Follow uploads through transfers.py, worker.py, aegis/inspection.py, inspect_task.py, csv_profile.py, normalize.py and quality.py. Follow publication through publish.py, terminology.py and intake/study.py. Inspect research.py, disclosure.py and reports.py before modifying calculations or output. Read intake/models.py, migrations and db/tenant_policies.sql together. The browser integration boundary is frontend/src/service/live.ts alongside service types, state and pages. Preserve the /api/v1 session and CSRF contract.
+
+## Required evidence
+
+The earlier [independent review](independent-judge-review.md) recorded a hold on original medication intervals, unsupported observation loss, missing default terminology approval and a release-history gap. Verify these observations against the current build. A cleaned candidate cannot establish original-data acceptance. The organizer question lives in [chapter 30](../doc/30-clinical-questions.md). Keep all example codes and expected totals outside application logic.
+
+Cover authorization, correction, recovery and release on every enabled path. Run the local backend verification, frontend type checks, production build and tests. Repeat with real scanner, restricted PostgreSQL, browser and worker on disposable infrastructure. Record all skips and fixture-only coverage separately. Preserve an independently usable Core with every extension off.
+
+End each session with a short account of the actual changes, observed results, remaining failures, tested operating limits, recovery status, journal ID and next permitted work item. If the five parts are accepted, provide the final walkthrough. Do not move into Future without a separate request.

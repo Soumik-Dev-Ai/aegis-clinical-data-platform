@@ -1,0 +1,12 @@
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+asgiref==3.14.0
+cffi==2.1.1
+Django==5.2.20
+psycopg==3.3.11
+psycopg-binary==3.3.11
+pycparser==3.0
+pyotp==2.9.0
+sqlparse==0.6.1
+typing-extensions==4.16.0; python_version < "3.13"
+tzdata==2026.6; sys_platform == "win32"

@@ -1,0 +1,68 @@
+[
+  {
+    "profile": "desktop unthrottled",
+    "page": "landing",
+    "loadMs": 98,
+    "lcpMs": 164,
+    "cls": 0.0005,
+    "worstInteractionMs": 280,
+    "rafFps": 6,
+    "hero": "live",
+    "transferBytes": 321600
+  },
+  {
+    "profile": "desktop unthrottled",
+    "page": "landing (reduced motion)",
+    "loadMs": 128,
+    "lcpMs": 184,
+    "cls": 0.0005,
+    "worstInteractionMs": 272,
+    "rafFps": 61,
+    "hero": "live",
+    "transferBytes": 321600
+  },
+  {
+    "profile": "desktop unthrottled",
+    "page": "home",
+    "loadMs": 96,
+    "lcpMs": 156,
+    "cls": 0.0005,
+    "worstInteractionMs": 32,
+    "rafFps": 61,
+    "hero": "-",
+    "transferBytes": 321600
+  },
+  {
+    "profile": "mobile 4x CPU, slow 4G",
+    "page": "landing",
+    "loadMs": 1918,
+    "lcpMs": 2064,
+    "cls": 0.0024,
+    "worstInteractionMs": 136,
+    "rafFps": 10,
+    "hero": "live",
+    "transferBytes": 321600
+  },
+  {
+    "profile": "mobile 4x CPU, slow 4G",
+    "page": "landing (reduced motion)",
+    "loadMs": 1894,
+    "lcpMs": 2036,
+    "cls": 0.0024,
+    "worstInteractionMs": 136,
+    "rafFps": 61,
+    "hero": "live",
+    "transferBytes": 321600
+  },
+  {
+    "profile": "mobile 4x CPU, slow 4G",
+    "page": "home",
+    "loadMs": 1899,
+    "lcpMs": 2056,
+    "cls": 0.0024,
+    "worstInteractionMs": 48,
+    "rafFps": 61,
+    "hero": "-",
+    "transferBytes": 321600
+  }
+]
