@@ -126,7 +126,8 @@ def test_a3_sensitivity_and_safe_attrition():
 
 
 def test_multi_provider_fallback_reprompt_and_chat_guardrail(monkeypatch):
-    from aegis.ai_summary import _MODEL_CACHE, answer_workspace_question
+    import aegis.ai_summary as _ai
+    from aegis.ai_summary import answer_workspace_question
 
     class FakeResp(io.BytesIO):
         def __enter__(self):
@@ -134,8 +135,14 @@ def test_multi_provider_fallback_reprompt_and_chat_guardrail(monkeypatch):
         def __exit__(self, *_):
             return False
 
-    _MODEL_CACHE.clear()
-    for var in ("AEGIS_AI_API_KEY", "AEGIS_AI_PROVIDER_1_KEY", "AEGIS_AI_PROVIDER_2_KEY"):
+    _ai._MODEL_CACHE.clear()
+    _ai._FAILED_MODELS.clear()
+    monkeypatch.setattr(_ai, "_load_dotenv", lambda: None)
+    for var in (
+        "AEGIS_AI_API_KEY", "AEGIS_AI_BASE_URL", "AEGIS_AI_MODEL",
+        "AEGIS_AI_PROVIDER_1_KEY", "AEGIS_AI_PROVIDER_1_URL", "AEGIS_AI_PROVIDER_1_MODEL",
+        "AEGIS_AI_PROVIDER_2_KEY", "AEGIS_AI_PROVIDER_2_URL", "AEGIS_AI_PROVIDER_2_MODEL",
+    ):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("AEGIS_AI_PROVIDER_1_KEY", "gsk_slot1_fake")
     monkeypatch.setenv("AEGIS_AI_PROVIDER_2_KEY", "AIza_slot2_fake")
