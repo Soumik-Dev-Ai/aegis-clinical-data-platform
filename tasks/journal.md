@@ -148,3 +148,26 @@ Record accepted or open, candidate reference and scope, all applicable case IDs 
 - **Scope.** Added `.env.example` (secret-free template), updated root `README.md` (feature & API key matrix), added `backend/aegis/sensitivity.py` (`run_threshold_sensitivity`, `safe_attrition_steps`), and extended `backend/tests/test_part4_5.py`.
 - **Verification.** `backend/verify_c1.py`: `ruff` clean, `manage.py check` 0 issues, `makemigrations --check` clean, **37 Django tests (34 OK, 3 skipped)** (`14.930s`), **55 pytest passed (3 skipped)** (`8.46s`), 105k volume `CSV 0.608s, normalize 4.796s`. Verified `git check-ignore`: `.env.example` allowed, `.env` ignored.
 - **Handoff.** Entire Core + Advanced code (Parts 1–5: A1 date shifting, A2 aggregate-only AI quality summary, A3 sensitivity & safe attrition) is implemented and offline-verified. Ready for user to set `AEGIS_AI_API_KEY` in `.env` / cloud secrets and run live experimentation.
+
+## J0012
+
+**2026-12-28 17:30 +05:30 · Antigravity · Full-Stack Audit & P0–P2 Upgrades · Follows J0011**
+
+- **Trigger.** Full-system check of backend URLs against React frontend adapter (`live.ts`) and UI pages, followed by user authorization to execute P0–P2 upgrades and expose aggregate AI Q&A + governance flows.
+- **Scope.**
+  - P0: Added multi-provider routing (`AEGIS_AI_PROVIDER_1_*`, `AEGIS_AI_PROVIDER_2_*`), Python numeric verification + re-prompt loop, and `answer_workspace_question()` in `backend/aegis/ai_summary.py`; added `POST W/chat` (`chat_assistant`) in `backend/intake/study.py` & `backend/aegis/urls.py`; updated `GET W/runs/<id>/summary` in `backend/intake/transfers.py`; added `AssistantDrawer.tsx`, `Header.tsx` trigger, `Quality.tsx` summary + language switcher, `Research.tsx` validation `preview` pills, and drawer styles in `frontend/src/index.css`.
+  - P1: Connected `approveBaseline`, `withdrawSnapshot`, `createGrant`/`revokeGrant`, `listTerminology`/`approveTerminology`/`revokeTerminology`, `listSavedResearch`, and `createWorkspace` in `types.ts`, `live.ts`, `fixtureAdapter.ts`, `Quality.tsx`, `DatasetDetail.tsx`, `Workspace.tsx`, `Datasets.tsx`, `Research.tsx`, and `Account.tsx`.
+  - P2: Added `POST W/members/<id>/role` (`accounts.change_role`, enforcing `409 last_owner` protection), normalized synchronous `query_count` IDs, and mapped `attested` verification & A1/dual-engine status cards in `live.ts`.
+- **Verification.** `backend/verify_c1.py`: `ruff` clean, **38 Django tests OK (3 skipped)**, **56 pytest passed (3 skipped)**; frontend `tsc --noEmit`, `tsc -p tsconfig.test.json --noEmit`, **68/68 Vitest passed**, `vite build` clean (`4.40s`).
+
+## J0013
+
+**2026-12-28 18:22 +05:30 · Antigravity · Pure Dynamic AI Discovery, Load Testing, Auth Simplification & Cloud Setup · T22 · Follows J0012**
+
+- **Trigger.** Live verification of NVIDIA NIM & Groq API keys, multi-threaded load stress testing, public GitHub publication, cloud Supabase + Render preparation, simple email/password auth (`AEGIS_SIMPLE_AUTH=1`), and removal of hardcoded AI model names.
+- **Decisions & Bugs Resolved.**
+  - Removed all hardcoded model strings from `ai_summary.py` (`cb3685f`): routes purely via live `GET /models`, filters non-chat capabilities, ranks generically by capability tags & parameter size, sends `User-Agent: Aegis/1.0`, rejects `None`/empty `content`, and caches `_PREFERRED_MODEL` + 120s `_FAILED_MODELS`.
+  - Fixed `SnapshotEvent` role lookup (`conditions.csv`, `medications.csv`, `observations.csv`) in `study.py:_concept_match_for_chat`.
+  - Enabled `AEGIS_SIMPLE_AUTH=1` for frictionless Name+Email+Password signup/login without mandatory SMTP/TOTP barriers while preserving strict MFA (`AEGIS_SIMPLE_AUTH=0`) for security tests (`a3ec89c`).
+  - Added `SECURE_PROXY_SSL_HEADER`, honored `AEGIS_DB_SSLMODE`, added console mail fallback when `AEGIS_SMTP_HOST` is omitted (`5292541`), and provisioned cloud Supabase PostgreSQL (`kwrunbbamocxzqrydkqa`) with 25 migrations + 16 RLS policies verified over IPv4 pooler.
+- **Verification & Metrics.** See [doc/31-full-stack-e2e-and-cloud-deployment.md](../doc/31-full-stack-e2e-and-cloud-deployment.md): full 1.89M `clinical data/` E2E (`212.31s`, `distinct_patients: 66`, `verified: true`), `4/4` bad-inputs, `42/42` concurrent HTTP burst (`p50=374.06ms`), `6/6` concurrent live AI calls `200 OK`, `39` Django OK (`3` skipped), `56` pytest passed (`3` skipped), `68/68` Vitest passed, pushed cleanly to `Soumik-Dev-Ai/aegis-clinical-data-platform` (`cb3685f`).

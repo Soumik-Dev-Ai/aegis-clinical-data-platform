@@ -6,9 +6,9 @@
 
 | Field | Current value |
 |---|---|
-| Latest event | [J0011](journal.md#j0011) · Part 5 complete (awaiting live AI key) |
-| Accepted upgrade parts | Core (Parts 1–3) + Advanced (**A1** date shifting, **A2** aggregate AI summary, **A3** sensitivity/attrition) implemented & offline-verified. |
-| Active point | Ready for live `AEGIS_AI_API_KEY` experimentation (`.env` / cloud secrets) and final submission. |
+| Latest event | [J0013](journal.md#j0013) · Full-stack upgrades, live dynamic AI routing, 1.89M clinical E2E, load tests, Supabase RLS & GitHub release verified |
+| Accepted upgrade parts | Core (Parts 1–3) + Advanced (**A1** date shifting, **A2** multi-provider aggregate AI summary & chat, **A3** sensitivity/attrition) + P0–P2 UI/API integration verified. |
+| Active point | Cloud deployment ready on GitHub `main` (`Soumik-Dev-Ai/aegis-clinical-data-platform`) with Supabase PostgreSQL RLS & Render ENV provisioned. |
 | Next action after authorization | Configure `AEGIS_AI_API_KEY` in `.env` or cloud host and test live `--explain` / `/runs/{id}/summary`. |
 | Source and limits | Original synthetic folder read-only. Isolated local worker tests only. Independent approval pending by owner decision. |
 | Known issues to reproduce | Default terminology approval absent, original worker review hold, narrow observation coverage, limited query UI, multi-cell release gap, stale packages. No provider or deployment approval inferred. |
@@ -48,7 +48,7 @@ Tick a work item only after its scoped evidence entry. Tick a part only after ev
 - [x] 4c Govern collaboration and revocation · T20
 - [ ] **Part 4 accepted** · evidence, walkthrough and rollback
 - [x] 5a Authorize quality evidence · T21
-- [ ] 5b Qualify provider routing · T22
+- [x] 5b Qualify provider routing · T22
 - [x] 5c Verify role-specific guidance · T23
 - [x] 5d Verify temporal queries and comparisons · T24
 - [x] 5e Measure capacity and final regression · T25–T26
