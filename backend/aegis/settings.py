@@ -35,6 +35,7 @@ SESSION_COOKIE_AGE = 1800
 SESSION_SAVE_EVERY_REQUEST = False
 PASSWORD_RESET_TIMEOUT = 3600
 SECURE_SSL_REDIRECT = not LOCAL
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if not LOCAL else None
 SECURE_HSTS_SECONDS = 31536000 if not LOCAL else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not LOCAL and os.environ.get("AEGIS_HSTS_SUBDOMAINS") == "1"
 SECURE_HSTS_PRELOAD = SECURE_HSTS_INCLUDE_SUBDOMAINS and os.environ.get("AEGIS_HSTS_PRELOAD") == "1"
@@ -51,7 +52,7 @@ else:
         "PASSWORD": os.environ.get("AEGIS_DB_PASSWORD", ""),
         "HOST": os.environ.get("AEGIS_DB_HOST", ""),
         "PORT": os.environ.get("AEGIS_DB_PORT", "5432"),
-        "OPTIONS": {"sslmode": os.environ.get("AEGIS_DB_SSLMODE", "verify-full") if LOCAL else "verify-full",
+        "OPTIONS": {"sslmode": os.environ.get("AEGIS_DB_SSLMODE", "verify-full"),
                     "connect_timeout": 5},
     }}
 PASSWORD_HASHERS = [
@@ -67,7 +68,9 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 32
 
 EMAIL_BACKEND = (
-    "django.core.mail.backends.console.EmailBackend" if LOCAL else "django.core.mail.backends.smtp.EmailBackend"
+    "django.core.mail.backends.console.EmailBackend"
+    if (LOCAL or not os.environ.get("AEGIS_SMTP_HOST"))
+    else "django.core.mail.backends.smtp.EmailBackend"
 )
 EMAIL_HOST = os.environ.get("AEGIS_SMTP_HOST", "")
 EMAIL_PORT = int(os.environ.get("AEGIS_SMTP_PORT", "587"))
