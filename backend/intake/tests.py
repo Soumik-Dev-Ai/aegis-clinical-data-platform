@@ -614,3 +614,11 @@ class SummaryChatAndRoleTests(TestCase):
             self.assertEqual(r_in.status_code, 200)
             self.assertFalse(r_in.json()["mfa_required"])
             self.assertEqual(self.client.get("/api/v1/workspaces").status_code, 200)
+            self.client.post("/api/v1/auth/logout", data="{}", content_type="application/json")
+            r_user = self.client.post(
+                "/api/v1/auth/login",
+                data=json.dumps({"email": "Simple User", "password": pw}),
+                content_type="application/json",
+            )
+            self.assertEqual(r_user.status_code, 200)
+            self.assertFalse(r_user.json()["mfa_required"])

@@ -104,7 +104,7 @@ export function Login() {
       <form className="stack" noValidate onSubmit={submit(
         () => {
           const found: Record<string, string> = {};
-          if (!validEmail(email)) found.email = "Enter your email address.";
+          if (!email.trim()) found.email = "Enter your email or username.";
           if (!password) found.password = "Enter your password.";
           return found;
         },
@@ -118,8 +118,8 @@ export function Login() {
         "The email or password was not accepted.",
       )}>
         <ErrorSummary errors={errors} />
-        <Field id="email" label="Email" error={errors.email}>
-          {(p) => <input {...p} className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />}
+        <Field id="email" label="Email" hint="Email ID or username" error={errors.email}>
+          {(p) => <input {...p} className="input" type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />}
         </Field>
         <Field id="password" label="Password" error={errors.password}>
           {(p) => <input {...p} className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}

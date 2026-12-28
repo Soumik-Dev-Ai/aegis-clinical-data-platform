@@ -159,6 +159,7 @@ def signup(request):
                 user.save(force_insert=True)
                 workspace = Workspace.objects.create(name="Personal workspace", personal=True)
                 membership = Membership.objects.create(workspace=workspace, user=user, role=Membership.OWNER)
+                bind_workspace(workspace.pk, user.pk)
                 ResearchGrant.objects.create(
                     workspace=workspace, membership=membership, user=user,
                     can_quality=True, can_research=True, can_export=True, granted_by=user,
@@ -202,6 +203,7 @@ def verify(request):
             user.save(force_insert=True)
             workspace = Workspace.objects.create(name="Personal workspace", personal=True)
             membership = Membership.objects.create(workspace=workspace, user=user, role=Membership.OWNER)
+            bind_workspace(workspace.pk, user.pk)
             ResearchGrant.objects.create(
                 workspace=workspace, membership=membership, user=user,
                 can_quality=True, can_research=True, can_export=True, granted_by=user,
@@ -218,13 +220,21 @@ def verify(request):
 @api("POST")
 def sign_in(request):
     data = body(request)
-    email = email_value(data)
+    ident = required_text(data, "email" if "email" in data else "username", 150)
     password = data.get("password")
     if not isinstance(password, str) or not 1 <= len(password) <= 128:
         raise APIError(401, "invalid_credentials")
     limit("login-address", remote(request), maximum=50)
-    limit("login-email", email, maximum=10)
-    user = authenticate(request, username=email, password=password)
+    limit("login-email", ident.lower(), maximum=10)
+    user = authenticate(request, username=ident.lower(), password=password)
+    if user is None:
+        by_email = User.objects.filter(email__iexact=ident, is_active=True).first()
+        if by_email is not None:
+            user = authenticate(request, username=by_email.username, password=password)
+        else:
+            matches = list(User.objects.filter(first_name__iexact=ident, is_active=True)[:2])
+            if len(matches) == 1:
+                user = authenticate(request, username=matches[0].username, password=password)
     if user is None:
         raise APIError(401, "invalid_credentials")
     request.session.flush()
