@@ -58,6 +58,7 @@ def test_a2_projection_redacts_private_fields_and_falls_back_safely(monkeypatch)
     import aegis.ai_summary as _ai
     _ai._MODEL_CACHE.clear()
     _ai._FAILED_MODELS.clear()
+    _ai._PREFERRED_MODEL.clear()
     monkeypatch.setattr(_ai, "_load_dotenv", lambda: None)
     for var in ("AEGIS_AI_API_KEY", "AEGIS_AI_PROVIDER_1_KEY", "AEGIS_AI_PROVIDER_2_KEY"):
         monkeypatch.delenv(var, raising=False)
@@ -73,12 +74,19 @@ def test_a2_projection_redacts_private_fields_and_falls_back_safely(monkeypatch)
 
     monkeypatch.setenv("AEGIS_AI_API_KEY", "fake-test-key")
     good_body = json.dumps({"choices": [{"message": {"content": "100 records accepted and 7 held for review."}}]}).encode()
-    res_ai = summarize_quality(dirty, audience="simple", opener=lambda req, timeout=15: FakeResp(good_body))
+    models_body = json.dumps({"data": [{"id": "available-chat-model"}]}).encode()
+    res_ai = summarize_quality(
+        dirty, audience="simple",
+        opener=lambda req, timeout=15: FakeResp(models_body if req.full_url.endswith("/models") else good_body),
+    )
     assert res_ai["source"] == "ai_provider"
 
     # Hallucinated count (9999) -> rejected and falls back cleanly.
     bad_body = json.dumps({"choices": [{"message": {"content": "9999 patients were cured."}}]}).encode()
-    res_fb = summarize_quality(dirty, audience="simple", opener=lambda req, timeout=15: FakeResp(bad_body))
+    res_fb = summarize_quality(
+        dirty, audience="simple",
+        opener=lambda req, timeout=15: FakeResp(models_body if req.full_url.endswith("/models") else bad_body),
+    )
     assert res_fb["source"] == "local_fallback"
 
     # Provider timeout/error -> falls back cleanly.
@@ -137,6 +145,7 @@ def test_multi_provider_fallback_reprompt_and_chat_guardrail(monkeypatch):
 
     _ai._MODEL_CACHE.clear()
     _ai._FAILED_MODELS.clear()
+    _ai._PREFERRED_MODEL.clear()
     monkeypatch.setattr(_ai, "_load_dotenv", lambda: None)
     for var in (
         "AEGIS_AI_API_KEY", "AEGIS_AI_BASE_URL", "AEGIS_AI_MODEL",

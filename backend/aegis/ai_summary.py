@@ -19,6 +19,8 @@ _REASON_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 _NUM_RE = re.compile(r"\b\d+\b")
 _MODEL_CACHE: dict[tuple[str, str], tuple[float, list[str]]] = {}
 _FAILED_MODELS: dict[tuple[str, str], float] = {}
+_PREFERRED_MODEL: dict[tuple[str, str], str] = {}
+_PARAM_RE = re.compile(r"\b(\d+(?:\.\d+)?)b\b")
 _EXCLUDED_MODEL_TOKENS = (
     "embed", "whisper", "tts", "dall-e", "imagen", "moderation", "rerank", "audio", "realtime",
     "guard", "safety", "safeguard", "cosmos", "video", "nvclip", "gliner", "pii", "starcoder",
@@ -171,50 +173,52 @@ def _configured_slots() -> list[dict]:
     return slots
 
 
-def _score_model(model_id: str) -> tuple[int, str]:
+def _score_model(model_id: str) -> tuple[int, float, str]:
+    """Rank available provider models generically without hardcoding model names."""
     low = model_id.lower()
     if any(t in low for t in _EXCLUDED_MODEL_TOKENS):
-        return (99, low)
-    if any(t in low for t in ("inkling-2-mini", "qwen3.8", "gpt-oss-20b", "qwen4-35b", "flash", "haiku", "instant")):
-        return (0, low)
-    if any(t in low for t in ("qwen", "gpt-oss-120b", "laguna", "gemma-3", "instruct", "-it", "4o", "sonnet", "gemini-2", "llama", "70b")):
-        return (1, low)
-    return (2, low)
+        return (99, 9999.0, low)
+    tier = 1
+    if any(t in low for t in ("instruct", "-it", "chat", "mini", "flash", "instant", "fast")):
+        tier = 0
+    m = _PARAM_RE.search(low)
+    size_b = float(m.group(1)) if m else 100.0
+    return (tier, size_b, low)
 
 
 def _discover_models(slot: dict, fetch, timeout: int) -> list[str]:
     if slot["model"]:
         return [slot["model"]]
-    if slot["kind"] == "anthropic":
-        return ["claude-3-5-haiku-latest", "claude-3-5-sonnet-latest"]
     cache_key = (slot["url"], sha256(slot["key"].encode()).hexdigest()[:12])
     cached = _MODEL_CACHE.get(cache_key)
-    if cached and (time.monotonic() - cached[0]) < 300:
-        return cached[1]
-    headers = {"Authorization": f"Bearer {slot['key']}", "User-Agent": "Aegis/1.0"}
-    req = request.Request(f"{slot['url']}/models", method="GET", headers=headers)
-    models: list[str] = []
-    try:
-        with fetch(req, timeout=min(timeout, 8)) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        raw = [str(item.get("id", "")).strip() for item in data.get("data", []) if isinstance(item, dict)]
-        now = time.monotonic()
-        candidates = [
-            m for m in raw
-            if m and _score_model(m)[0] < 99 and (now - _FAILED_MODELS.get((slot["url"], m), 0.0)) > 120
-        ]
-        candidates.sort(key=_score_model)
-        models = candidates[:2]
-    except (error.URLError, TimeoutError, ValueError, KeyError, TypeError, OSError):
+    now = time.monotonic()
+    if cached and (now - cached[0]) < 300:
+        models = [m for m in cached[1] if (now - _FAILED_MODELS.get((slot["url"], m), 0.0)) > 120]
+    else:
+        headers = (
+            {"x-api-key": slot["key"], "anthropic-version": "2023-06-01", "User-Agent": "Aegis/1.0"}
+            if slot["kind"] == "anthropic"
+            else {"Authorization": f"Bearer {slot['key']}", "User-Agent": "Aegis/1.0"}
+        )
+        req = request.Request(f"{slot['url']}/models", method="GET", headers=headers)
         models = []
-    if not models:
-        if "googleapis.com" in slot["url"]:
-            models = ["gemini-2.5-flash"]
-        elif "groq.com" in slot["url"]:
-            models = ["llama-3.1-8b-instant"]
-        else:
-            models = ["gpt-4o-mini"]
-    _MODEL_CACHE[cache_key] = (time.monotonic(), models)
+        try:
+            with fetch(req, timeout=min(timeout, 8)) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            raw = [str(item.get("id", "")).strip() for item in data.get("data", []) if isinstance(item, dict)]
+            candidates = [
+                m for m in raw
+                if m and _score_model(m)[0] < 99 and (now - _FAILED_MODELS.get((slot["url"], m), 0.0)) > 120
+            ]
+            candidates.sort(key=_score_model)
+            models = candidates[:5]
+            if models:
+                _MODEL_CACHE[cache_key] = (now, models)
+        except (error.URLError, TimeoutError, ValueError, KeyError, TypeError, OSError):
+            models = []
+    preferred = _PREFERRED_MODEL.get(cache_key)
+    if preferred and preferred in models:
+        return [preferred] + [m for m in models if m != preferred]
     return models
 
 
@@ -278,6 +282,7 @@ def _verified_ai_rewrite(
                         raise ValueError("invalid_length")
                     if not (set(_NUM_RE.findall(text)) <= allowed_nums):
                         raise ValueError("ungrounded_number")
+                _PREFERRED_MODEL[(slot["url"], sha256(slot["key"].encode()).hexdigest()[:12])] = model
                 return {"source": "ai_provider", "model": model, "slot": slot["id"], "verified": True, "text": text}
             except (error.URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError, OSError):
                 _FAILED_MODELS[(slot["url"], model)] = time.monotonic()
